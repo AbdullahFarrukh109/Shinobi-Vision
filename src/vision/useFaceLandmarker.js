@@ -197,22 +197,24 @@ export function useFaceLandmarker(videoRef, enabled, sharingan = { enabled: fals
             drawConnections(context, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, face, pointAt)
 
             const eyeTargets = [
-              { eye: face[468], iris: [469, 470, 471, 472], upper: [33, 160, 158, 133], lower: [133, 153, 144, 33] },
-              { eye: face[473], iris: [474, 475, 476, 477], upper: [362, 385, 387, 263], lower: [263, 373, 380, 362] },
+              { eye: face[468], iris: [469, 470, 471, 472], upper: [33, 160, 158, 133], lower: [133, 153, 144, 33], lidTop: 159, lidBottom: 145, corners: [33, 133] },
+              { eye: face[473], iris: [474, 475, 476, 477], upper: [362, 385, 387, 263], lower: [263, 373, 380, 362], lidTop: 386, lidBottom: 374, corners: [362, 263] },
             ].filter((target) => target.eye).map((target) => ({
               ...target,
               point: pointAt(target.eye),
               upperLid: target.upper.map((index) => pointAt(face[index])),
               lowerLid: target.lower.map((index) => pointAt(face[index])),
               radius: target.iris.reduce((sum, index) => sum + Math.hypot(pointAt(face[index]).x - pointAt(target.eye).x, pointAt(face[index]).y - pointAt(target.eye).y), 0) / target.iris.length,
+              openness: Math.hypot(pointAt(face[target.lidTop]).x - pointAt(face[target.lidBottom]).x, pointAt(face[target.lidTop]).y - pointAt(face[target.lidBottom]).y) / Math.max(1, Math.hypot(pointAt(face[target.corners[0]]).x - pointAt(face[target.corners[1]]).x, pointAt(face[target.corners[0]]).y - pointAt(face[target.corners[1]]).y)),
             })).sort((a, b) => b.point.x - a.point.x)
             const eyes = eyeTargets.map((target) => target.eye)
             const currentSharingan = sharinganRef.current
             let sharinganTargets = []
             if (currentSharingan.enabled && eyeTargets.length) {
-              sharinganTargets = currentSharingan.eye === 'both'
+              sharinganTargets = (currentSharingan.eye === 'both'
                 ? eyeTargets
-                : [eyeTargets[currentSharingan.eye === 'right' ? 1 : 0] ?? eyeTargets[0]]
+                : [eyeTargets[currentSharingan.eye === 'right' ? 1 : 0] ?? eyeTargets[0]])
+                .filter((target) => target.openness > 0.12)
               sharinganTargets.forEach((target) => {
                 const radius = Math.max(3, Math.min(18, target.radius * 1.18))
                 drawSharingan(context, target.point, radius, currentSharingan.evolution, now, target.upperLid, target.lowerLid)
