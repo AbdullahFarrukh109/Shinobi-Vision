@@ -1,5 +1,5 @@
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const TASKS_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm'
 const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
@@ -17,10 +17,77 @@ function drawConnections(context, connections, landmarks, pointAt) {
   context.stroke()
 }
 
-export function useFaceLandmarker(videoRef, enabled) {
+function drawSharingan(context, center, radius, evolution, now, upperLid, lowerLid) {
+  const tomoeCount = evolution === 'one' ? 1 : evolution === 'two' ? 2 : evolution === 'three' ? 3 : 0
+  context.save()
+  context.beginPath()
+  upperLid.forEach((point, index) => {
+    if (index === 0) context.moveTo(point.x, point.y)
+    else context.lineTo(point.x, point.y)
+  })
+  lowerLid.slice(1).forEach((point) => context.lineTo(point.x, point.y))
+  context.closePath()
+  context.clip()
+  context.translate(center.x, center.y)
+  const iris = context.createRadialGradient(-radius * 0.2, -radius * 0.28, radius * 0.08, 0, 0, radius)
+  iris.addColorStop(0, '#fa514a')
+  iris.addColorStop(0.58, '#cf1725')
+  iris.addColorStop(1, '#780914')
+  context.fillStyle = iris
+  context.strokeStyle = '#170208'
+  context.lineWidth = Math.max(1.5, radius * 0.095)
+  context.beginPath()
+  context.arc(0, 0, radius, 0, Math.PI * 2)
+  context.fill()
+  context.stroke()
+  context.strokeStyle = 'rgba(25, 1, 6, 0.85)'
+  context.lineWidth = Math.max(1, radius * 0.045)
+  context.beginPath()
+  context.arc(0, 0, radius * 0.84, 0, Math.PI * 2)
+  context.stroke()
+  context.fillStyle = '#160207'
+  context.beginPath()
+  context.arc(0, 0, radius * 0.18, 0, Math.PI * 2)
+  context.fill()
+  if (evolution === 'mangekyou') {
+    context.rotate(now * 0.00009)
+    for (let i = 0; i < 3; i += 1) {
+      context.save()
+      context.rotate((Math.PI * 2 * i) / 3)
+      context.beginPath()
+      context.moveTo(0, -radius * 0.2)
+      context.bezierCurveTo(radius * 0.22, -radius * 0.34, radius * 0.8, -radius * 0.24, radius * 0.78, -radius * 0.58)
+      context.bezierCurveTo(radius * 0.76, -radius * 0.88, radius * 0.28, -radius * 0.88, 0, -radius * 0.98)
+      context.bezierCurveTo(-radius * 0.22, -radius * 0.82, -radius * 0.17, -radius * 0.44, 0, -radius * 0.2)
+      context.fillStyle = '#170208'
+      context.fill()
+      context.restore()
+    }
+  } else {
+    context.rotate(now * 0.00007)
+    for (let i = 0; i < tomoeCount; i += 1) {
+      context.save()
+      context.rotate((Math.PI * 2 * i) / tomoeCount - Math.PI / 2)
+      context.beginPath()
+      context.moveTo(-radius * 0.11, -radius * 0.25)
+      context.bezierCurveTo(-radius * 0.28, -radius * 0.39, -radius * 0.48, -radius * 0.63, -radius * 0.28, -radius * 0.77)
+      context.bezierCurveTo(-radius * 0.03, -radius * 0.96, radius * 0.29, -radius * 0.72, radius * 0.2, -radius * 0.51)
+      context.bezierCurveTo(radius * 0.14, -radius * 0.38, radius * 0.02, -radius * 0.31, -radius * 0.11, -radius * 0.25)
+      context.fillStyle = '#170208'
+      context.fill()
+      context.restore()
+    }
+  }
+  context.restore()
+}
+
+export function useFaceLandmarker(videoRef, enabled, sharingan = { enabled: false, eye: 'left', evolution: 'three' }) {
+  const sharinganRef = useRef(sharingan)
   const [faceStatus, setFaceStatus] = useState('off')
   const [faceError, setFaceError] = useState('')
   const [eyeLandmarks, setEyeLandmarks] = useState(null)
+
+  useEffect(() => { sharinganRef.current = sharingan }, [sharingan.enabled, sharingan.eye, sharingan.evolution])
 
   useEffect(() => {
     if (!enabled) {
@@ -129,11 +196,34 @@ export function useFaceLandmarker(videoRef, enabled) {
             drawConnections(context, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, face, pointAt)
             drawConnections(context, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, face, pointAt)
 
-            const eyes = [face[468], face[473]].filter(Boolean)
+            const eyeTargets = [
+              { eye: face[468], iris: [469, 470, 471, 472], upper: [33, 160, 158, 133], lower: [133, 153, 144, 33] },
+              { eye: face[473], iris: [474, 475, 476, 477], upper: [362, 385, 387, 263], lower: [263, 373, 380, 362] },
+            ].filter((target) => target.eye).map((target) => ({
+              ...target,
+              point: pointAt(target.eye),
+              upperLid: target.upper.map((index) => pointAt(face[index])),
+              lowerLid: target.lower.map((index) => pointAt(face[index])),
+              radius: target.iris.reduce((sum, index) => sum + Math.hypot(pointAt(face[index]).x - pointAt(target.eye).x, pointAt(face[index]).y - pointAt(target.eye).y), 0) / target.iris.length,
+            })).sort((a, b) => b.point.x - a.point.x)
+            const eyes = eyeTargets.map((target) => target.eye)
+            const currentSharingan = sharinganRef.current
+            let sharinganTargets = []
+            if (currentSharingan.enabled && eyeTargets.length) {
+              sharinganTargets = currentSharingan.eye === 'both'
+                ? eyeTargets
+                : [eyeTargets[currentSharingan.eye === 'right' ? 1 : 0] ?? eyeTargets[0]]
+              sharinganTargets.forEach((target) => {
+                const radius = Math.max(3, Math.min(18, target.radius * 1.18))
+                drawSharingan(context, target.point, radius, currentSharingan.evolution, now, target.upperLid, target.lowerLid)
+              })
+            }
             context.fillStyle = '#ed6a62'
             context.strokeStyle = 'rgba(255, 232, 222, 0.9)'
             for (const eye of eyes) {
               const point = pointAt(eye)
+              const underSharingan = sharinganTargets.some((target) => target.eye === eye)
+              if (underSharingan) continue
               context.beginPath()
               context.arc(point.x, point.y, 4, 0, Math.PI * 2)
               context.fill()
