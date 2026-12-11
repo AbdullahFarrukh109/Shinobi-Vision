@@ -1,6 +1,6 @@
 # Shinobi Vision
 
-A local-first, desktop-first ninja training simulator built with React, Vite, JavaScript, and Tailwind CSS. **Stages 1 and 2 are implemented:** the responsive dashboard and local webcam preview with camera and resolution selection. Face/hand tracking, recognition, and Jutsu activation are future stages.
+A local-first, desktop-first ninja training simulator built with React, Vite, JavaScript, and Tailwind CSS. **Stages 1–3 are implemented:** the dashboard, local webcam preview, and on-device face/eye landmark tracking. Hand tracking, recognition, and Jutsu activation are future stages.
 
 ## Requirements
 
@@ -26,6 +26,8 @@ npm run preview
 - Responsive dark ninja HUD dashboard with navigation, rank and training progress.
 - Webcam starts only after the user presses **Start Camera**; video remains in a local preview and is not uploaded or saved.
 - Camera selection, 480p/720p/1080p options, permission/error feedback, device refresh, stop control, and stream cleanup.
+- MediaPipe Face Landmarker runs on the selected camera stream at up to 30 inferences per second, drawing a face outline and iris points over the preview.
+- GPU delegate is attempted first, with CPU fallback.
 - Sharingan/Jutsu mode entry points, Jutsu cards, system status, sound toggle, and render-quality selector.
 - Reduced-motion styling and CSS-only low-cost ambient scan effect.
 
@@ -36,4 +38,4 @@ npm run preview
 - `src/recognition/` — configurable pose templates and temporal sequences
 - `src/effects/` — Jutsu visuals and original generated audio
 
-The camera lifecycle is isolated in `src/vision/useCamera.js`. Tracking and recognition modules will be added in their stages.
+Camera and face tracking logic are isolated in `src/vision/`. Face Landmarker WASM and model files load from their published CDNs on first use, so an internet connection is required when face tracking starts. Camera frames are processed in the browser and are not uploaded or saved by this app. The MediaPipe package may send service usage metrics; see the [MediaPipe Tasks Vision privacy notice](https://www.npmjs.com/package/@mediapipe/tasks-vision).
