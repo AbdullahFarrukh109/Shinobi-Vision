@@ -32,7 +32,14 @@ function App() {
   const { stream, devices, cameraStatus, cameraError, refreshDevices, startCamera, stopCamera } = useCamera(videoRef)
   const { faceStatus, faceError, eyeLandmarks } = useFaceLandmarker(videoRef, Boolean(stream), { enabled: sharinganEnabled, eye: sharinganEye, evolution: sharinganEvolution })
   const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2600) }
-  const changeNav = (name) => { setActive(name); setMobileNav(false); if (name !== 'Dashboard') notify(`${name} selected`) }
+  const changeNav = (name) => {
+    setActive(name)
+    setMobileNav(false)
+    if (name === 'Sharingan Mode') {
+      setSharinganEnabled((enabled) => !enabled)
+      notify(sharinganEnabled ? 'Sharingan deactivated' : 'Sharingan activated · select an eye style below')
+    } else if (name !== 'Dashboard') notify(`${name} selected`)
+  }
   const beginCamera = () => startCamera({ deviceId: cameraId, resolution })
   useEffect(() => {
     if (!stream || cameraId || autoPhoneSelected.current) return

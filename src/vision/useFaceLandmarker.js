@@ -204,6 +204,7 @@ export function useFaceLandmarker(videoRef, enabled, sharingan = { enabled: fals
               point: pointAt(target.eye),
               upperLid: target.upper.map((index) => pointAt(face[index])),
               lowerLid: target.lower.map((index) => pointAt(face[index])),
+              eyeWidth: Math.hypot(pointAt(face[target.corners[0]]).x - pointAt(face[target.corners[1]]).x, pointAt(face[target.corners[0]]).y - pointAt(face[target.corners[1]]).y),
               radius: target.iris.reduce((sum, index) => sum + Math.hypot(pointAt(face[index]).x - pointAt(target.eye).x, pointAt(face[index]).y - pointAt(target.eye).y), 0) / target.iris.length,
               openness: Math.hypot(pointAt(face[target.lidTop]).x - pointAt(face[target.lidBottom]).x, pointAt(face[target.lidTop]).y - pointAt(face[target.lidBottom]).y) / Math.max(1, Math.hypot(pointAt(face[target.corners[0]]).x - pointAt(face[target.corners[1]]).x, pointAt(face[target.corners[0]]).y - pointAt(face[target.corners[1]]).y)),
             })).sort((a, b) => b.point.x - a.point.x)
@@ -216,7 +217,9 @@ export function useFaceLandmarker(videoRef, enabled, sharingan = { enabled: fals
                 : [eyeTargets[currentSharingan.eye === 'right' ? 1 : 0] ?? eyeTargets[0]])
                 .filter((target) => target.openness > 0.12)
               sharinganTargets.forEach((target) => {
-                const radius = Math.max(3, Math.min(18, target.radius * 1.18))
+                // Fill the visible iris area so the symbol reads at webcam preview size;
+                // eyelid clipping still keeps the artwork within the eye during blinks.
+                const radius = Math.max(5, Math.min(22, target.eyeWidth * 0.36))
                 drawSharingan(context, target.point, radius, currentSharingan.evolution, now, target.upperLid, target.lowerLid)
               })
             }
