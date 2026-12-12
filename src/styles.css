@@ -72,6 +72,9 @@ body{background:#090a0c}
 .sharingan-controls{display:flex;align-items:end;gap:16px;margin-top:12px}
 .sharingan-controls label,.eye-choice{display:grid;gap:5px}
 .sharingan-controls label>span,.eye-choice>span{font:7px var(--mono);letter-spacing:.5px;color:#777982}
+.hand-landmark-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:4;transform:scaleX(-1);pointer-events:none}
+.hand-summary.tracking{border-color:#62bacb}
+.hand-summary.tracking .tracking-indicator{background:#69d3e3;box-shadow:0 0 6px #69d3e388}
 .sharingan-controls select,.eye-choice button{height:27px;padding:0 8px;border:1px solid #2c2d33;border-radius:3px;background:#15161a;color:#c9c6cb;font:8px var(--mono)}
 .eye-choice>div{display:flex;gap:4px}
 .eye-choice button.chosen{border-color:#754044;background:#29181b;color:#f2aaa2}
