@@ -13,11 +13,15 @@ export const HAND_SEALS = [
   { id: 'seal-dog', name: 'Dog', kanji: '戌' },
   { id: 'seal-boar', name: 'Boar', kanji: '亥' },
   { id: 'seal-gassho', name: 'Gassho', kanji: '祈' },
+  { id: 'seal-clone', name: 'Clone Cross', kanji: '十', special: true },
 ]
 
 export const JUTSU_SEQUENCES = {
   Fireball: ['seal-snake', 'seal-ram', 'seal-monkey', 'seal-boar', 'seal-horse', 'seal-tiger'],
-  'Shadow Clone': ['seal-ram', 'seal-snake', 'seal-tiger'],
+  // This model does not include the cross-finger Clone Seal used by Shadow Clone.
+  'Shadow Clone': ['seal-clone'],
+  // Ram → Snake → Tiger is the ordinary Clone Technique chain in the model's source list.
+  'Clone Technique': ['seal-ram', 'seal-snake', 'seal-tiger'],
   Chidori: ['seal-ox', 'seal-hare', 'seal-monkey'],
   Rasengan: [],
   Rasenshuriken: [],

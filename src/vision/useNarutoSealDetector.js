@@ -101,7 +101,7 @@ export function useNarutoSealDetector(videoRef, enabled) {
             inferenceBusy = false
             if (stopped) return
             const output = result[session.outputNames[0]]
-            const next = decodeOutput(output.data, vw, vh, ratio)
+            const next = decodeOutput(output.data, vw, vh, ratio).map((item) => ({ ...item, frameId: Math.round(now) }))
             setDetections(next)
             setStatus(next.length ? 'tracking' : 'searching')
           } catch (runError) {
